@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>打工记账</title>
+<style>
+:root{
+  --bg:#f6f4ef; --card:#ffffff; --ink:#1f2328; --sub:#6b6f76; --line:#e7e3da;
+  --accent:#1f7a5c; --accent-soft:#e3f1eb; --warn:#c0532b; --warn-soft:#fbe9e1;
+  --night:#4a5bb0; --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#16181b; --card:#202328; --ink:#eceae5; --sub:#9a9ea5; --line:#30343a;
+    --accent:#4cc39a; --accent-soft:#1f3a31; --warn:#ee8a63; --warn-soft:#3d271f; --night:#8e9bf0; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans SC",sans-serif;padding-bottom:96px}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px}
+h1{font-size:20px;margin:4px 2px 12px;display:flex;align-items:center;justify-content:space-between}
+.status{font-size:12px;color:var(--sub);font-weight:400}
+.status.warn{color:var(--warn)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.card.wide{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:10px 14px}
+.card.wide .small{color:var(--ink);font-weight:600}
+.monthnav .sub{display:block;font-size:12px;color:var(--sub);font-weight:400;text-align:center}
+.card .lbl{font-size:12px;color:var(--sub)}
+.card .big{font-size:22px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.card .small{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.bar.over>i{background:var(--warn)}
+.tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:14px}
+.tabs button{flex:1;border:0;background:none;padding:8px 0;border-radius:9px;font:inherit;color:var(--sub);cursor:pointer}
+.tabs button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.monthnav{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}
+.monthnav b{font-size:17px}
+.iconbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);width:36px;height:36px;border-radius:10px;font-size:18px;cursor:pointer}
+.week{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;overflow:hidden}
+.weekhead{display:flex;justify-content:space-between;align-items:baseline;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--sub)}
+.weekhead b{color:var(--ink);font-size:14px}
+.weekhead .over{color:var(--warn);font-weight:600}
+.shift{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.shift:last-child{border-bottom:0}
+.shift .d{width:44px;text-align:center;flex:none}
+.shift .d .n{font-size:18px;font-weight:700;line-height:1.1}
+.shift .d .w{font-size:11px;color:var(--sub)}
+.shift .mid{flex:1;min-width:0}
+.shift .t{font-variant-numeric:tabular-nums}
+.shift .j{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.shift .r{text-align:right;font-variant-numeric:tabular-nums}
+.shift .r .p{font-weight:600}
+.shift .r .h{font-size:12px;color:var(--sub)}
+.tag{font-size:11px;color:var(--night);margin-left:4px}
+.empty{text-align:center;color:var(--sub);padding:36px 10px}
+.fab{position:fixed;right:18px;bottom:22px;background:var(--accent);color:#fff;border:0;border-radius:28px;padding:14px 22px;font:600 16px/1 inherit;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer}
+.fab{font-family:inherit}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 6px;text-align:right;border-bottom:1px solid var(--line);font-size:14px}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--sub);font-weight:500}
+.mbar{display:inline-block;height:8px;background:var(--accent);border-radius:4px;vertical-align:middle}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.sec h3{margin:0 0 10px;font-size:15px}
+.row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.row label{flex:1;font-size:13px;color:var(--sub)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;width:100%}
+input[type=checkbox]{width:auto}
+.field{margin-bottom:12px}
+.field>span{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.btn.danger{color:var(--warn);border-color:var(--warn)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.job{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.job:last-of-type{border-bottom:0}
+.job .nm{flex:1}
+.job .wg{color:var(--sub);font-size:13px}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.mask.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px 22px;max-height:92vh;overflow:auto}
+.sheet h2{margin:0 0 14px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.preview{background:var(--accent-soft);color:var(--accent);border-radius:10px;padding:10px 12px;margin:4px 0 14px;font-variant-numeric:tabular-nums;font-size:14px}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:16px;padding:6px 12px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.chip.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.note{font-size:12px;color:var(--sub);margin-top:6px}
+.syncbar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 14px;margin-bottom:12px;font-size:13px;color:var(--sub)}
+.syncbar.err{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
+.shift.future{opacity:.62}
+.tag.cal{color:var(--sub)}
+.tag.plan{color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:.92}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>打工记账 <span class="status" id="status">加载中…</span></h1>
+
+  <div class="cards">
+    <div class="card">
+      <div class="lbl">本周 <span id="wkRange"></span></div>
+      <div class="big" id="wkPay">—</div>
+      <div class="small" id="wkHrs"></div>
+      <div class="bar" id="wkBar"><i style="width:0"></i></div>
+    </div>
+    <div class="card">
+      <div class="lbl" id="payLbl">下次发薪</div>
+      <div class="big" id="payAmt">—</div>
+      <div class="small" id="paySub"></div>
+    </div>
+    <div class="card wide">
+      <div class="lbl" id="nextLbl"></div>
+      <div class="small" id="nextSub"></div>
+    </div>
+  </div>
+
+  <div class="syncbar" id="syncbar">
+    <span id="syncText">📅 Google 日历</span>
+    <button class="btn sm" id="syncBtn">同步</button>
+  </div>
+
+  <div class="tabs">
+    <button data-tab="list" class="on">记录</button>
+    <button data-tab="stats">统计</button>
+    <button data-tab="settings">设置</button>
+  </div>
+
+  <section id="tab-list">
+    <div class="monthnav">
+      <button class="iconbtn" id="prevM">‹</button>
+      <b id="mLabel" style="text-align:center"></b>
+      <button class="iconbtn" id="nextM">›</button>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <section id="tab-stats" hidden>
+    <div class="sec">
+      <h3 id="yLabel">年度汇总</h3>
+      <div id="yearTotal" class="small" style="margin-bottom:8px"></div>
+      <table id="statTable"></table>
+    </div>
+    <div class="sec">
+      <h3 id="jobLbl">按打工地点</h3>
+      <table id="jobTable"></table>
+    </div>
+  </section>
+
+  <section id="tab-settings" hidden>
+    <div class="sec">
+      <h3>打工地点 & 时薪</h3>
+      <div id="jobs"></div>
+      <button class="btn sm" id="addJob" style="margin-top:10px">＋ 添加地点</button>
+      <button class="btn sm" id="add711" style="margin-top:10px">＋ 7-Eleven 模板</button>
+    </div>
+    <div class="sec">
+      <h3>常规设置</h3>
+      <div class="row"><label>每周从哪天开始</label>
+        <select id="sWeekStart" style="width:120px"><option value="1">周一</option><option value="0">周日</option></select></div>
+      <div class="row"><label>每周工时上限（小时，0 = 不提醒）<div class="note">在日本的留学生资格外活动通常为每周 28 小时</div></label>
+        <input id="sLimit" type="number" min="0" step="0.5" style="width:90px"></div>
+      <div class="row"><label>货币符号</label><input id="sCur" style="width:90px"></div>
+      <div class="row"><label>工资截止日（每月几号）<div class="note">例：15 = 上月16日到本月15日为一期</div></label><input id="sClose" type="number" min="1" max="31" style="width:90px"></div>
+      <div class="row"><label>发薪日（每月几号）<div class="note">遇到周六日会提前到前一个工作日</div></label><input id="sPay" type="number" min="1" max="31" style="width:90px"></div>
+      <div class="row"><label>默认休息（分钟）</label><input id="sBreak" type="number" min="0" step="5" style="width:90px"></div>
+      <button class="btn pri" id="saveSettings" style="width:100%">保存设置</button>
+    </div>
+    <div class="sec">
+      <h3>Google 日历同步</h3>
+      <div class="row"><label>从哪个日历读取打工日程</label>
+        <select id="gCal" style="width:160px"><option value="">（点同步后自动选择）</option></select></div>
+      <div class="row"><label>打开应用时自动同步</label><input type="checkbox" id="gAuto"></div>
+      <p class="note" style="margin-top:0">日程标题里有地点的「日历关键词」时，记到那个地点；都没匹配就记到第一个地点。全天日程会被忽略。在应用里手动改过的记录，之后同步不会再被覆盖。</p>
+      <button class="btn" id="gSyncNow">立即同步</button>
+    </div>
+    <div class="sec">
+      <h3>导出</h3>
+      <p class="note" style="margin-top:0">复制全部记录为 CSV，可粘贴到 Excel / 表格里。</p>
+      <button class="btn" id="copyCsv">复制 CSV</button>
+    </div>
+  </section>
+</div>
+
+<button class="fab" id="fab">＋ 记一笔</button>
+
+<!-- Shift editor -->
+<div class="mask" id="shiftMask">
+  <div class="sheet">
+    <h2><span id="shiftTitle">记一笔</span><button class="iconbtn" data-close>×</button></h2>
+    <div class="chips" id="jobChips"></div>
+    <div class="field"><span>日期</span><input type="date" id="fDate"></div>
+    <div class="grid2">
+      <div class="field"><span>上班</span><input type="time" id="fStart" step="300"></div>
+      <div class="field"><span>下班</span><input type="time" id="fEnd" step="300"></div>
+    </div>
+    <div class="grid3">
+      <div class="field"><span>休息(分)</span><input type="number" id="fBreak" min="0" step="5"></div>
+      <div class="field"><span id="fWageLbl">时薪</span><input type="number" id="fWage" min="0" step="1"></div>
+      <div class="field"><span>交通费</span><input type="number" id="fTrans" min="0" step="1"></div>
+    </div>
+    <div class="field"><span>备注</span><input id="fNote" placeholder="可不填"></div>
+    <div class="preview" id="fPreview"></div>
+    <div class="actions">
+      <button class="btn danger" id="fDelete" hidden>删除</button>
+      <button class="btn pri" id="fSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Job editor -->
+<div class="mask" id="jobMask">
+  <div class="sheet">
+    <h2><span id="jobTitle">打工地点</span><button class="iconbtn" data-close>×</button></h2>
+    <div class="field"><span>名称</span><input id="jName" placeholder="例如：便利店"></div>
+    <div class="field"><span>基本时薪（不在下面时段里的时间按这个算）</span><input id="jWage" type="number" min="0" step="1"></div>
+    <div class="field"><span>按时段计薪（可不填）</span>
+      <div id="bandRows"></div>
+      <button class="btn sm" id="addBand" type="button">＋ 添加时段</button>
+    </div>
+    <div class="field" id="jEffBox" hidden><span>时薪从哪天开始生效（这天之前的记录保持原时薪）</span><input id="jEff" type="date"></div>
+    <div class="field"><span>默认交通费（每天）</span><input id="jTrans" type="number" min="0" step="1"></div>
+    <div class="field"><span>日历关键词（日程标题包含这个词就算这里的班，可不填）</span><input id="jKey" placeholder="例如：711"></div>
+    <div class="row"><label>深夜加成 25%（22:00–5:00）<div class="note">日本法定深夜工资至少加 25%</div></label><input type="checkbox" id="jNight"></div>
+    <div class="actions">
+      <button class="btn danger" id="jDelete" hidden>删除</button>
+      <button class="btn pri" id="jSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const COLORS = ["#1f7a5c","#c0532b","#4a5bb0","#b08a1f","#8a3fa0","#2b8bb0"];
+const WD = ["日","一","二","三","四","五","六"];
+
+// ---------- state ----------
+let settings = defaultSettings();
+let shifts = [];           // [{id, date, start, end, brk, wage, trans, night, jobId, note}]
+let viewMonth = null;   // pay-period key (closing month), set on first render
+let store = null;          // storage adapter
+let editingShift = null, editingJob = null, curJobId = null;
+
+function defaultSettings(){
+  return { jobs:[sevenEleven("j1",COLORS[0])],
+           weekStart:1, weekLimit:28, currency:"¥", defaultBreak:0, closeDay:15, payDay:25,
+           gcal:{calendarId:"", calName:"", auto:true, lastSync:0} };
+}
+
+function sevenEleven(id,color){
+  return {id, name:"7-Eleven", wage:1180, trans:0, night:true, color, keyword:"711",
+    bands:[{label:"早班",from:"05:00",to:"09:00",wage:1280},{label:"普通班",from:"09:00",to:"22:00",wage:1180}]};
+}
+
+// ---------- date utils ----------
+function pad(n){return String(n).padStart(2,"0")}
+function ds(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function pd(s){const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)}
+function ymOf(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)}
+function weekStartOf(d){const x=new Date(d);const diff=(x.getDay()-settings.weekStart+7)%7;x.setDate(x.getDate()-diff);return x}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
+function tmin(t){if(!t)return null;const [h,m]=t.split(":").map(Number);return h*60+m}
+
+// ---------- pay calc ----------
+function inBand(tod,bd){const f=tmin(bd.from),t=tmin(bd.to);return f<t?(tod>=f&&tod<t):(tod>=f||tod<t)}
+function calc(s){
+  const a=tmin(s.start), b0=tmin(s.end);
+  if(a==null||b0==null) return {min:0,night:0,pay:0,parts:[]};
+  let b=b0; if(b<=a) b+=1440;                    // overnight
+  const span=b-a, brk=Math.max(0,+s.brk||0);
+  const worked=Math.max(0,span-brk);
+  const ratio=span?worked/span:0;                // break deducted proportionally
+  const base=+s.wage||0, bands=(s.bands||[]).filter(x=>x.from&&x.to);
+  let gross=0, night=0; const parts={};
+  for(let t=a;t<b;t++){
+    const tod=t%1440;
+    const bd=bands.find(x=>inBand(tod,x));
+    const w=bd?(+bd.wage||0):base;
+    const isN=s.night&&(tod>=1320||tod<300);
+    const key=(isN?"深夜":(bd?(bd.label||bd.from+"–"+bd.to):"基本"))+"|"+w;
+    parts[key]=(parts[key]||0)+1;
+    gross+=w/60*(isN?1.25:1);
+    if(isN) night++;
+  }
+  const pay=Math.round(gross*ratio + (+s.trans||0));
+  const plist=Object.entries(parts).map(([k,m])=>{const [l,w]=k.split("|");return {label:l,wage:+w,min:m*ratio}});
+  return {min:worked,night:night*ratio,pay,parts:plist};
+}
+function fmtH(min){const h=Math.floor(min/60),m=Math.round(min%60);return m?`${h}小时${m}分`:`${h}小时`}
+function fmtHd(min){return (min/60).toFixed(min%60?1:0)+"h"}
+function money(n){return settings.currency+Math.round(n).toLocaleString()}
+function jobOf(id){return settings.jobs.find(j=>j.id===id)}
+
+// ---------- pay periods ----------
+function clampDay(y,m0,d){const last=new Date(y,m0+1,0).getDate();return new Date(y,m0,Math.min(d,last))}
+function periodKeyOf(dateStr){
+  const d=pd(dateStr), C=+settings.closeDay||15;
+  let y=d.getFullYear(), m=d.getMonth();
+  if(d>clampDay(y,m,C)) m++;
+  return ymOf(new Date(y,m,1));
+}
+function shiftKey(key,n){const [y,m]=key.split("-").map(Number);return ymOf(new Date(y,m-1+n,1))}
+function periodInfo(key){
+  const [y,M]=key.split("-").map(Number), m0=M-1, C=+settings.closeDay||15, P=+settings.payDay||25;
+  const end=clampDay(y,m0,C), start=addDays(clampDay(y,m0-1,C),1);
+  let pay=clampDay(y,P>C?m0:m0+1,P);
+  while(pay.getDay()===0||pay.getDay()===6) pay=addDays(pay,-1);   // weekend → previous weekday
+  return {key,start,end,startS:ds(start),endS:ds(end),pay,payS:ds(pay)};
+}
+function inPeriod(info){return shifts.filter(s=>s.date>=info.startS&&s.date<=info.endS)}
+function md(d){return `${d.getMonth()+1}/${d.getDate()}`}
+function mdw(d){return `${md(d)}（周${WD[d.getDay()]}）`}
+function nextPayInfo(){
+  const todayS=ds(new Date()), cur=periodInfo(periodKeyOf(todayS)), prev=periodInfo(shiftKey(cur.key,-1));
+  return prev.payS>=todayS?prev:cur;
+}
+function endAt(s){const d=pd(s.date);const e=tmin(s.end),a=tmin(s.start);d.setMinutes(e+(e<=a?1440:0));return d}
+function isDone(s){return endAt(s)<=new Date()}
+function sumOf(list){let min=0,pay=0,night=0;for(const s of list){const c=calc(s);min+=c.min;pay+=c.pay;night+=c.night}return {min,pay,night,n:list.length}}
+
+// ---------- render ----------
+function render(){
+  const today=new Date();
+  // this week
+  const ws=weekStartOf(today), we=addDays(ws,6), wsS=ds(ws), weS=ds(we);
+  const wkAll=shifts.filter(s=>s.date>=wsS&&s.date<=weS);
+  const wk=sumOf(wkAll), wkDone=sumOf(wkAll.filter(isDone));
+  $("#wkRange").textContent=`${ws.getMonth()+1}/${ws.getDate()}–${we.getMonth()+1}/${we.getDate()}`;
+  $("#wkPay").textContent=money(wkDone.pay);
+  const lim=+settings.weekLimit||0;
+  $("#wkHrs").innerHTML=`${fmtH(wkDone.min)} 已完成`+(wk.n>wkDone.n?`<br>含排班预计 ${money(wk.pay)} · ${fmtHd(wk.min)}`:"")+(lim?` / ${lim}h`:"");
+  const bar=$("#wkBar"); bar.style.display=lim?"":"none";
+  if(lim){bar.firstElementChild.style.width=Math.min(100,wk.min/60/lim*100)+"%";bar.classList.toggle("over",wk.min/60>lim)}
+  // next payday
+  const np=nextPayInfo(), npAll=inPeriod(np), npS=sumOf(npAll), npDone=sumOf(npAll.filter(isDone));
+  const daysTo=Math.round((pd(np.payS)-pd(ds(today)))/864e5);
+  $("#payLbl").textContent=`${md(np.pay)}(${WD[np.pay.getDay()]}) 发薪`+(daysTo===0?" · 今天":` · ${daysTo}天后`);
+  $("#payAmt").textContent=money(npS.pay);
+  $("#paySub").innerHTML=`${md(np.start)}–${md(np.end)} · ${fmtHd(npS.min)} · ${npS.n}次`+(npS.n>npDone.n?`<br>其中已完成 ${money(npDone.pay)}`:"");
+  // the period after it
+  const nx=periodInfo(shiftKey(np.key,1)), nxAll=inPeriod(nx), nxS=sumOf(nxAll), nxDone=sumOf(nxAll.filter(isDone));
+  $("#nextLbl").textContent=`下一期 ${md(nx.start)}–${md(nx.end)} · ${md(nx.pay)} 发`;
+  $("#nextSub").textContent=nxS.n?(nxDone.n?`已赚 ${money(nxDone.pay)} / 预计 ${money(nxS.pay)}`:`排班预计 ${money(nxS.pay)}`):"还没有班";
+  renderSyncBar();
+  renderList(); renderStats(); renderJobs();
+}
+
+function renderList(){
+  if(!viewMonth) viewMonth=nextPayInfo().key;
+  const pi=periodInfo(viewMonth);
+  const inMonth=inPeriod(pi).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  const tot=sumOf(inMonth);
+  $("#mLabel").innerHTML=`${pi.pay.getFullYear()}/${mdw(pi.pay)} 发薪<span class="sub">${md(pi.start)}–${md(pi.end)} · ${fmtHd(tot.min)} · 合计 ${money(tot.pay)}</span>`;
+  const box=$("#list");
+  if(!inMonth.length){box.innerHTML=`<div class="empty">这一期还没有记录<br>点右下角「＋ 记一笔」开始</div>`;return}
+  // group by week
+  const groups=new Map();
+  for(const s of inMonth){const k=ds(weekStartOf(pd(s.date)));if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s)}
+  const lim=+settings.weekLimit||0;
+  let html="";
+  for(const [k,list] of groups){
+    const st=pd(k), en=addDays(st,6);
+    // weekly limit uses the FULL week (may cross months)
+    const full=sumOf(shifts.filter(s=>s.date>=k&&s.date<=ds(en)));
+    const part=sumOf(list);
+    const over=lim&&full.min/60>lim;
+    html+=`<div class="week"><div class="weekhead"><span>${st.getMonth()+1}/${st.getDate()} – ${en.getMonth()+1}/${en.getDate()}</span>
+      <span>${fmtHd(part.min)}${full.min!==part.min?`<span style="font-size:11px">（整周 <span class="${over?"over":""}">${fmtHd(full.min)}</span>）</span>`:""}${over?' <span class="over">超出上限</span>':""} · <b>${money(part.pay)}</b></span></div>`;
+    for(const s of list){
+      const c=calc(s), d=pd(s.date), j=jobOf(s.jobId);
+      const fut=!isDone(s);
+      html+=`<div class="shift${fut?" future":""}" data-id="${s.id}">
+        <div class="d"><div class="n">${d.getDate()}</div><div class="w">周${WD[d.getDay()]}</div></div>
+        <div class="mid"><div class="t">${s.start} – ${s.end}${tmin(s.end)<=tmin(s.start)?' <span class="tag">次日</span>':''}${c.night?`<span class="tag">深夜${fmtHd(c.night)}</span>`:''}${fut?'<span class="tag plan">预定</span>':''}${s.source==="gcal"?`<span class="tag cal">📅${s.locked?" 已手改":""}</span>`:''}</div>
+          <div class="j"><span class="dot" style="background:${j?j.color:'#999'}"></span>${esc(j?j.name:"已删除的地点")}${s.note?" · "+esc(s.note):""}</div></div>
+        <div class="r"><div class="p">${money(c.pay)}</div><div class="h">${fmtH(c.min)}</div></div></div>`;
+    }
+    html+=`</div>`;
+  }
+  box.innerHTML=html;
+}
+
+function renderStats(){
+  const y=new Date().getFullYear();
+  $("#yLabel").textContent=`${y}年 按发薪日汇总`;
+  const rows=[];let max=1, all=[];
+  for(let i=-1;i<=12;i++){const info=periodInfo(ymOf(new Date(y,i-1,1)));if(info.pay.getFullYear()!==y)continue;
+    const list=inPeriod(info);all=all.concat(list);const s=sumOf(list);rows.push([info,s]);max=Math.max(max,s.pay)}
+  const yt=sumOf(all), todayS=ds(new Date());
+  const paid=sumOf(rows.filter(([i])=>i.payS<=todayS).flatMap(([i])=>inPeriod(i)));
+  $("#yearTotal").innerHTML=`已发放 <b>${money(paid.pay)}</b> · 全年预计 ${money(yt.pay)}（含已排班）<br>年收入按实际发薪日算`;
+  $("#statTable").innerHTML=`<tr><th>发薪日</th><th>期间</th><th>时长</th><th>金额</th><th style="width:18%"></th></tr>`+
+    rows.map(([i,s])=>`<tr style="${i.payS<=todayS?"":"color:var(--sub)"}"><td>${md(i.pay)}</td><td style="font-size:12px">${md(i.start)}–${md(i.end)}</td><td>${s.n?fmtHd(s.min):"–"}</td><td>${s.n?money(s.pay):"–"}</td><td><span class="mbar" style="width:${s.pay/max*100}%"></span></td></tr>`).join("");
+  const np=nextPayInfo();
+  $("#jobLbl").textContent=`按打工地点（${md(np.pay)} 发薪那一期）`;
+  const jr=settings.jobs.map(j=>[j,sumOf(inPeriod(np).filter(s=>s.jobId===j.id))]);
+  $("#jobTable").innerHTML=`<tr><th>地点</th><th>次数</th><th>时长</th><th>收入</th></tr>`+
+    jr.map(([j,s])=>`<tr><td><span class="dot" style="background:${j.color}"></span>${esc(j.name)}</td><td>${s.n}</td><td>${fmtHd(s.min)}</td><td>${money(s.pay)}</td></tr>`).join("");
+}
+
+function renderJobs(){
+  $("#jobs").innerHTML=settings.jobs.map(j=>`<div class="job"><span class="dot" style="background:${j.color}"></span>
+    <span class="nm">${esc(j.name)}${j.night?'<span class="tag">深夜加成</span>':''}</span>
+    <span class="wg">${j.bands&&j.bands.length?j.bands.map(b=>`${esc(b.label||"")} ${b.from}–${b.to} ${money(b.wage)}`).join("<br>"):money(j.wage)+"/时"}</span><button class="btn sm" data-job="${j.id}">编辑</button></div>`).join("");
+  $("#add711").hidden=settings.jobs.some(j=>/7|セブン|seven/i.test(j.name));
+  $("#sWeekStart").value=String(settings.weekStart);
+  $("#sLimit").value=settings.weekLimit;
+  $("#sCur").value=settings.currency;
+  $("#sBreak").value=settings.defaultBreak;
+  $("#sClose").value=settings.closeDay;
+  $("#sPay").value=settings.payDay;
+}
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove("on"),1800)}
+function setStatus(t,warn){const el=$("#status");el.textContent=t;el.classList.toggle("warn",!!warn)}
+
+// ---------- shift editor ----------
+function lastShiftFor(jobId){return shifts.filter(s=>s.jobId===jobId).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start))[0]}
+function openShift(s){
+  editingShift=s||null;
+  $("#shiftTitle").textContent=s?"编辑记录":"记一笔";
+  $("#fDelete").hidden=!s; $("#fDelete").textContent="删除"; $("#fDelete").dataset.arm="";
+  curJobId = s ? s.jobId : (settings.jobs[0]&&settings.jobs[0].id);
+  renderChips();
+  if(s){
+    $("#fDate").value=s.date;$("#fStart").value=s.start;$("#fEnd").value=s.end;
+    $("#fWageLbl").textContent=s.bands&&s.bands.length?"基本时薪":"时薪";
+    $("#fBreak").value=s.brk;$("#fWage").value=s.wage;$("#fTrans").value=s.trans||0;$("#fNote").value=s.note||"";
+  } else {
+    fillForJob(curJobId,true);
+    $("#fDate").value=ds(new Date());$("#fNote").value="";
+  }
+  updatePreview();
+  $("#shiftMask").classList.add("on");
+}
+function fillForJob(id,withTimes){
+  const j=jobOf(id); if(!j) return;
+  $("#fWage").value=j.wage; $("#fTrans").value=j.trans||0;
+  $("#fWageLbl").textContent=j.bands&&j.bands.length?"基本时薪":"时薪";
+  if(withTimes){
+    const last=lastShiftFor(id);
+    $("#fStart").value=last?last.start:"10:00"; $("#fEnd").value=last?last.end:"15:00";
+    $("#fBreak").value=last?last.brk:settings.defaultBreak;
+  }
+}
+function renderChips(){
+  $("#jobChips").innerHTML=settings.jobs.map(j=>`<button class="chip ${j.id===curJobId?"on":""}" data-chip="${j.id}"><span class="dot" style="background:${j.color}"></span>${esc(j.name)}</button>`).join("");
+}
+function formShift(){
+  const j=jobOf(curJobId);
+  return {date:$("#fDate").value,start:$("#fStart").value,end:$("#fEnd").value,brk:+$("#fBreak").value||0,
+    wage:+$("#fWage").value||0,trans:+$("#fTrans").value||0,note:$("#fNote").value.trim(),
+    jobId:curJobId,
+    night: editingShift&&editingShift.jobId===curJobId ? !!editingShift.night : !!(j&&j.night),
+    bands: JSON.parse(JSON.stringify((editingShift&&editingShift.jobId===curJobId ? editingShift.bands : (j&&j.bands)) || []))};
+}
+function updatePreview(){
+  const s=formShift(), c=calc(s);
+  if(!s.start||!s.end){$("#fPreview").textContent="填写上下班时间";return}
+  const bd=c.parts.length>1||s.bands.length?`<br><small>${c.parts.map(p=>`${p.label} ${fmtHd(Math.round(p.min))} × ${money(p.label==="深夜"?p.wage*1.25:p.wage)}`).join("　")}${s.trans?`　交通费 ${money(s.trans)}`:""}</small>`:"";
+  $("#fPreview").innerHTML=`工作 <b>${fmtH(c.min)}</b>${c.night?`（含深夜 ${fmtH(c.night)}）`:""} · 收入 <b>${money(c.pay)}</b>`+bd+
+    (tmin(s.end)<=tmin(s.start)?`<br><small>下班时间早于上班，按跨夜到次日计算</small>`:"");
+}
+
+// ---------- storage adapters ----------
+function localStore(){
+  const K="baito-tracker-v1";
+  let data; try{data=JSON.parse(localStorage.getItem(K)||"null")}catch(e){data=null}
+  function save(){try{localStorage.setItem(K,JSON.stringify({settings,shifts}))}catch(e){}}
+  return {
+    ready:Promise.resolve(true),
+    async init(){ if(data){settings=Object.assign(defaultSettings(),data.settings||{});shifts=data.shifts||[]} render() },
+    async saveShift(s){const i=shifts.findIndex(x=>x.id===s.id);if(i>=0)shifts[i]=s;else shifts.push(s);save();render()},
+    async deleteShift(id){shifts=shifts.filter(x=>x.id!==id);save();render()},
+    async saveSettings(){save();render()}
+  };
+}
+function dbStore(db,uid){
+  const sref=db.doc(`data/users/${uid}/settings`);   // 4 segments → document
+  const col=sref.collection("shifts");                 // 5 → collection
+  let gotS=false,gotL=false,timer,readyRes;
+  const ready=new Promise(r=>readyRes=r);
+  return {
+    ready,
+    async init(){
+      timer=setTimeout(()=>{ if(!(gotS&&gotL)){ setStatus("暂时连不上，数据可能不是最新",true); readyRes(false) } },10000);
+      const done=()=>{ if(gotS&&gotL){clearTimeout(timer);setStatus("已保存到账号 ✓");readyRes(true)} };
+      sref.onSnapshot(snap=>{
+        if(snap.exists) settings=Object.assign(defaultSettings(),JSON.parse(JSON.stringify(snap.data())));
+        if(!snap.metadata.fromCache){gotS=true;done()}
+        render();
+      },e=>{clearTimeout(timer);setStatus("同步出错",true)});
+      col.onSnapshot(snap=>{
+        shifts=snap.docs.map(d=>Object.assign({id:d.id},JSON.parse(JSON.stringify(d.data()))));
+        if(!snap.metadata.fromCache){gotL=true;done()}
+        render();
+      },e=>{clearTimeout(timer);setStatus("同步出错",true)});
+    },
+    async saveShift(s){const {id,...body}=s;await col.doc(id).set(body)},
+    async deleteShift(id){await col.doc(id).delete()},
+    async saveSettings(){await sref.set(JSON.parse(JSON.stringify(settings)))}
+  };
+}
+async function guarded(fn,ok){
+  try{await fn();if(ok)toast(ok)}
+  catch(e){
+    const code=e&&e.code;
+    if(code==="quota_exceeded") toast("存储已满，请删除一些旧记录");
+    else if(code==="invalid_argument") toast("没有保存权限");
+    else toast("保存失败，请稍后重试");
+  }
+}
+
+// ---------- events ----------
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  ["list","stats","settings"].forEach(t=>$("#tab-"+t).hidden=t!==b.dataset.tab);
+  $("#fab").style.display=b.dataset.tab==="settings"?"none":"";
+});
+$("#prevM").onclick=()=>{viewMonth=shiftKey(viewMonth,-1);renderList()};
+$("#nextM").onclick=()=>{viewMonth=shiftKey(viewMonth,1);renderList()};
+$("#fab").onclick=()=>{ if(!settings.jobs.length){toast("请先在设置里添加打工地点");return} openShift(null) };
+$("#list").onclick=e=>{const el=e.target.closest(".shift");if(el)openShift(shifts.find(s=>s.id===el.dataset.id))};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".mask").classList.remove("on"));
+document.querySelectorAll(".mask").forEach(m=>m.onclick=e=>{if(e.target===m)m.classList.remove("on")});
+$("#jobChips").onclick=e=>{const c=e.target.closest("[data-chip]");if(!c)return;curJobId=c.dataset.chip;renderChips();fillForJob(curJobId,!editingShift);updatePreview()};
+["#fDate","#fStart","#fEnd","#fBreak","#fWage","#fTrans"].forEach(id=>$(id).addEventListener("input",updatePreview));
+
+$("#fSave").onclick=async()=>{
+  const s=formShift();
+  if(!s.date||!s.start||!s.end){toast("请填写日期和时间");return}
+  if(!curJobId){toast("请选择打工地点");return}
+  s.id=editingShift?editingShift.id:("s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  if(editingShift&&editingShift.source==="gcal"){
+    // keep the calendar link; lock so later syncs don't overwrite manual edits
+    Object.assign(s,{source:"gcal",eventId:editingShift.eventId,calId:editingShift.calId,title:editingShift.title||"",locked:true});
+  }
+  $("#shiftMask").classList.remove("on");
+  viewMonth=periodKeyOf(s.date);
+  await guarded(()=>store.saveShift(s),"已保存");
+};
+$("#fDelete").onclick=async()=>{
+  const b=$("#fDelete");
+  if(!b.dataset.arm){b.dataset.arm="1";b.textContent=editingShift.source==="gcal"?"确定？日历里也要删掉，否则下次同步会回来":"确定删除？";return}
+  $("#shiftMask").classList.remove("on");
+  await guarded(()=>store.deleteShift(editingShift.id),"已删除");
+};
+
+// jobs
+function openJob(j){
+  editingJob=j||null;
+  $("#jobTitle").textContent=j?"编辑地点":"添加地点";
+  $("#jName").value=j?j.name:"";$("#jWage").value=j?j.wage:1100;$("#jTrans").value=j?(j.trans||0):0;$("#jNight").checked=j?!!j.night:true;
+  $("#bandRows").innerHTML="";((j&&j.bands)||[]).forEach(addBandRow);
+  $("#jKey").value=j?(j.keyword||""):"";
+  $("#jEffBox").hidden=!j; $("#jEff").value=ds(new Date());
+  $("#jDelete").hidden=!j||settings.jobs.length<2; $("#jDelete").textContent="删除"; $("#jDelete").dataset.arm="";
+  $("#jobMask").classList.add("on");
+}
+function addBandRow(bd){
+  bd=bd||{label:"",from:"",to:"",wage:""};
+  const r=document.createElement("div");
+  r.className="band";r.style.cssText="display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr auto;gap:6px;margin-bottom:6px;align-items:center";
+  r.innerHTML=`<input data-k="label" placeholder="名称"><input data-k="from" type="time" step="300"><input data-k="to" type="time" step="300"><input data-k="wage" type="number" placeholder="时薪"><button class="btn sm" type="button" data-rm>×</button>`;
+  for(const k of ["label","from","to","wage"]) r.querySelector(`[data-k=${k}]`).value=bd[k]??"";
+  r.querySelector("[data-rm]").onclick=()=>r.remove();
+  $("#bandRows").appendChild(r);
+}
+$("#addBand").onclick=()=>addBandRow();
+function readBands(){
+  return [...document.querySelectorAll("#bandRows .band")].map(r=>{
+    const g=k=>r.querySelector(`[data-k=${k}]`).value;
+    return {label:g("label").trim(),from:g("from"),to:g("to"),wage:+g("wage")||0};
+  }).filter(b=>b.from&&b.to&&b.from!==b.to&&b.wage);
+}
+$("#add711").onclick=async()=>{
+  settings.jobs=settings.jobs.concat([sevenEleven("j"+Date.now().toString(36),COLORS[settings.jobs.length%COLORS.length])]);
+  await guarded(()=>store.saveSettings(),"已添加 7-Eleven");
+};
+$("#addJob").onclick=()=>openJob(null);
+$("#jobs").onclick=e=>{const b=e.target.closest("[data-job]");if(b)openJob(jobOf(b.dataset.job))};
+$("#jSave").onclick=async()=>{
+  const name=$("#jName").value.trim();if(!name){toast("请填写名称");return}
+  const v={name,wage:+$("#jWage").value||0,trans:+$("#jTrans").value||0,night:$("#jNight").checked,bands:readBands(),keyword:$("#jKey").value.trim()};
+  const rateChanged=editingJob&&(editingJob.wage!==v.wage||JSON.stringify(editingJob.bands||[])!==JSON.stringify(v.bands)||!!editingJob.night!==v.night);
+  const eff=$("#jEff").value;
+  if(editingJob){ const nj=Object.assign({},jobOf(editingJob.id)||editingJob,v); settings.jobs=settings.jobs.some(x=>x.id===nj.id)?settings.jobs.map(x=>x.id===nj.id?nj:x):settings.jobs.concat([nj]); editingJob=nj; }
+  else settings.jobs=settings.jobs.concat(Object.assign({id:"j"+Date.now().toString(36),color:COLORS[settings.jobs.length%COLORS.length]},v));
+  $("#jobMask").classList.remove("on");
+  await guarded(()=>store.saveSettings(),rateChanged?null:"已保存");
+  if(rateChanged&&eff){
+    const n=await applyRates(editingJob,eff);
+    toast(`已保存，${md(pd(eff))} 起的 ${n} 条记录已按新时薪重算`);
+  }
+};
+$("#jDelete").onclick=async()=>{
+  const b=$("#jDelete");
+  if(!b.dataset.arm){b.dataset.arm="1";b.textContent="确定？已有记录会保留";return}
+  settings.jobs=settings.jobs.filter(j=>j.id!==editingJob.id);
+  $("#jobMask").classList.remove("on");
+  await guarded(()=>store.saveSettings(),"已删除");
+};
+$("#saveSettings").onclick=async()=>{
+  settings.weekStart=+$("#sWeekStart").value;
+  settings.weekLimit=Math.max(0,+$("#sLimit").value||0);
+  settings.currency=$("#sCur").value.trim()||"¥";
+  settings.defaultBreak=Math.max(0,+$("#sBreak").value||0);
+  settings.closeDay=Math.min(31,Math.max(1,+$("#sClose").value||15));
+  settings.payDay=Math.min(31,Math.max(1,+$("#sPay").value||25));
+  viewMonth=null;
+  await guarded(()=>store.saveSettings(),"设置已保存");
+};
+$("#gAuto").onchange=async()=>{settings.gcal=Object.assign({},settings.gcal,{auto:$("#gAuto").checked});await guarded(()=>store.saveSettings())};
+$("#gCal").onchange=async()=>{
+  const o=$("#gCal").selectedOptions[0];
+  settings.gcal=Object.assign({},settings.gcal,{calendarId:o.value,calName:o.value?o.textContent:""});
+  await guarded(()=>store.saveSettings());
+  if(o.value) syncCalendar(true);
+};
+$("#syncBtn").onclick=()=>syncCalendar(true);
+$("#gSyncNow").onclick=()=>syncCalendar(true);
+
+// apply a job's current rates to its shifts on/after a date (earlier shifts keep their own rates)
+async function applyRates(job,fromDate){
+  const bandsJ=JSON.stringify(job.bands||[]);
+  const todo=shifts.filter(s=>s.jobId===job.id&&s.date>=fromDate&&(s.wage!==job.wage||JSON.stringify(s.bands||[])!==bandsJ||!!s.night!==!!job.night));
+  try{ for(const s of todo) await store.saveShift(Object.assign({},s,{wage:job.wage,bands:JSON.parse(bandsJ),night:!!job.night})) }
+  catch(e){ toast("部分记录没能更新，请稍后再试") }
+  return todo.length;
+}
+// one-time: 7-Eleven raise effective 2026-11-16 (¥1,122→¥1,180, early ¥1,222→¥1,280)
+async function migrateRaise(){
+  const done=settings.done||[];
+  if(done.includes("raise-20261116b")) return;
+  let j=settings.jobs.find(x=>/711|7-?eleven|セブン/i.test((x.keyword||"")+" "+x.name));
+  if(j&&j.wage===1122){
+    const nj=Object.assign({},j,{wage:1180,
+      bands:(j.bands||[]).map(b=>Object.assign({},b,{wage:b.wage===1222?1280:b.wage===1122?1180:b.wage}))});
+    settings.jobs=settings.jobs.map(x=>x===j?nj:x); j=nj;
+  }
+  settings.done=done.concat(["raise-20261116b"]);
+  await store.saveSettings();
+  if(j){ const n=await applyRates(j,"2026-11-16"); if(n) toast(`已按新时薪重算 11/16 起的 ${n} 条记录`) }
+}
+
+// ---------- Google Calendar sync ----------
+const GC="Google Calendar";
+let mcp=null, syncing=false, syncErr="", calList=null;
+
+function renderSyncBar(){
+  const g=settings.gcal||{}, bar=$("#syncbar");
+  bar.classList.toggle("err",!!syncErr);
+  let t;
+  if(syncErr) t="📅 "+syncErr;
+  else if(syncing) t="📅 正在从 Google 日历同步…";
+  else if(g.lastSync){const d=new Date(g.lastSync);t=`📅 ${esc(g.calName||"Google 日历")} · 上次同步 ${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`}
+  else t="📅 还没有从 Google 日历同步过";
+  $("#syncText").innerHTML=t;
+  $("#syncBtn").disabled=syncing; $("#gSyncNow").disabled=syncing;
+  $("#gAuto").checked=g.auto!==false;
+  renderCalSelect();
+}
+function renderCalSelect(){
+  const sel=$("#gCal"), g=settings.gcal||{};
+  const opts=calList||(g.calendarId?[{id:g.calendarId,summary:g.calName||g.calendarId}]:[]);
+  const want=[`<option value="">（点同步后自动选择）</option>`].concat(opts.map(c=>`<option value="${esc(c.id)}">${esc(c.summary||c.id)}</option>`)).join("");
+  if(sel.dataset.html!==want){sel.innerHTML=want;sel.dataset.html=want}
+  sel.value=g.calendarId||"";
+}
+function mcpMsg(e){
+  switch(e&&e.code){
+    case "needs_reauth": return "Google 日历登录已过期，请在 claude.ai 设置 → 连接器 里重新连接";
+    case "server_not_connected": return "没有连接 Google 日历，请在 claude.ai 设置 → 连接器 里添加";
+    case "selection_required": return "有多个 Google 日历连接，请先在弹窗里选一个";
+    case "not_in_manifest": case "approval_required": case "consent_required": return "需要允许这个应用读取 Google 日历，点「同步」再试";
+    case "blocked_by_policy": return "所在组织不允许读取 Google 日历";
+    case "server_unavailable": case "rate_limited": return "Google 日历暂时连不上，稍后再试";
+    case "not_granted": case "capability_disabled": case "capability_removed": return "当前打开方式不支持日历同步，请在 Claude 里打开";
+    default: return "同步失败："+((e&&e.message)||"未知错误").slice(0,80);
+  }
+}
+async function call(tool,input){
+  try{ return (await mcp.callTool(GC,tool,input,{cache:false})).payload }
+  catch(e){
+    if(e&&e.retryable){ await new Promise(r=>setTimeout(r,(e.retryAfterMs||800)+Math.random()*600)); return (await mcp.callTool(GC,tool,input,{cache:false})).payload }
+    throw e;
+  }
+}
+function asObj(p){ if(typeof p==="string"){try{return JSON.parse(p)}catch(e){return {}}} return p||{} }
+function localParts(iso){ const d=new Date(iso); return {date:ds(d),time:pad(d.getHours())+":"+pad(d.getMinutes()),d} }
+function jobForTitle(title){
+  const t=(title||"").toLowerCase();
+  return settings.jobs.find(j=>j.keyword&&t.includes(j.keyword.toLowerCase()))||settings.jobs[0];
+}
+function safeId(eid){ return "g_"+String(eid).replace(/[^A-Za-z0-9_\-.~:@+]/g,"_").slice(0,180) }
+
+async function pickCalendar(){
+  const p=asObj(await call("list_calendars",{pageSize:250}));
+  calList=(p.calendars||p.items||[]).filter(c=>!/#holiday@/.test(c.id||""));
+  const hit=calList.find(c=>/アルバイト|バイト|打工|兼职|part.?time|711|セブン/i.test(c.summary||""));
+  return hit||null;
+}
+async function syncCalendar(manual){
+  if(syncing) return;
+  if(!mcp){ if(manual) toast("当前打开方式不支持日历同步，请在 Claude 里打开"); return }
+  if(!settings.jobs.length){ toast("请先添加打工地点"); return }
+  syncing=true; syncErr=""; renderSyncBar();
+  try{
+    let g=Object.assign({},settings.gcal||{});
+    if(!g.calendarId){
+      const hit=await pickCalendar();
+      if(!hit){ syncErr="没找到打工日历，请在「设置」里选择"; return }
+      g.calendarId=hit.id; g.calName=hit.summary;
+    } else if(!calList){ pickCalendar().then(renderCalSelect).catch(()=>{}) }
+    // range: 6 months back → 3 months ahead
+    const now=new Date();
+    const from=new Date(now.getFullYear(),now.getMonth()-6,1), to=new Date(now.getFullYear(),now.getMonth()+3,1);
+    const fromS=ds(from), toS=ds(to);
+    let events=[], token=null, pages=0;
+    do{
+      const input={calendarId:g.calendarId,startTime:fromS+"T00:00:00",endTime:toS+"T00:00:00",orderBy:"startTime",pageSize:250};
+      if(token) input.pageToken=token;
+      const p=asObj(await call("list_events",input));
+      events=events.concat(p.events||p.items||[]);
+      token=p.nextPageToken; pages++;
+    }while(token&&pages<10);
+
+    const byId=new Map(shifts.map(s=>[s.id,s]));
+    const seen=new Set(); let added=0, updated=0, removed=0;
+    const writes=[];
+    for(const ev of events){
+      if(ev.status==="cancelled"||!ev.start||!ev.start.dateTime||!ev.end||!ev.end.dateTime) continue;  // skip all-day
+      const st=localParts(ev.start.dateTime), en=localParts(ev.end.dateTime);
+      if(en.d-st.d<=0||en.d-st.d>24*3600e3) continue;
+      const id=safeId(ev.id); seen.add(id);
+      const old=byId.get(id);
+      if(old){
+        if(old.locked) continue;
+        if(old.date!==st.date||old.start!==st.time||old.end!==en.time||(old.title||"")!==(ev.summary||"")){
+          writes.push(Object.assign({},old,{date:st.date,start:st.time,end:en.time,title:ev.summary||""})); updated++;
+        }
+      } else {
+        const j=jobForTitle(ev.summary);
+        writes.push({id,source:"gcal",eventId:ev.id,calId:g.calendarId,title:ev.summary||"",
+          date:st.date,start:st.time,end:en.time,brk:settings.defaultBreak||0,
+          wage:j.wage,trans:j.trans||0,night:!!j.night,bands:JSON.parse(JSON.stringify(j.bands||[])),
+          jobId:j.id,note:""});
+        added++;
+      }
+    }
+    const dels=shifts.filter(s=>s.source==="gcal"&&!s.locked&&s.calId===g.calendarId&&s.date>=fromS&&s.date<toS&&!seen.has(s.id));
+    for(const s of writes) await store.saveShift(s);   // one at a time
+    for(const s of dels){ await store.deleteShift(s.id); removed++ }
+    g.lastSync=Date.now();
+    settings.gcal=g; await store.saveSettings();
+    if(manual||added||updated||removed) toast(added||updated||removed?`同步完成：新增 ${added}，更新 ${updated}，移除 ${removed}`:"已是最新");
+  }catch(e){
+    syncErr=mcpMsg(e);
+  }finally{
+    syncing=false; render();
+  }
+}
+$("#copyCsv").onclick=async()=>{
+  const rows=[["日期","发薪日","地点","上班","下班","休息(分)","工作时长(小时)","深夜(小时)","时薪","交通费","收入","备注"]];
+  for(const s of [...shifts].sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))){
+    const c=calc(s),j=jobOf(s.jobId);
+    rows.push([s.date,periodInfo(periodKeyOf(s.date)).payS,j?j.name:"",s.start,s.end,s.brk,(c.min/60).toFixed(2),(c.night/60).toFixed(2),s.wage,s.trans||0,c.pay,s.note||""]);
+  }
+  const csv=rows.map(r=>r.map(v=>/[",\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:v).join(",")).join("\n");
+  try{await navigator.clipboard.writeText(csv);toast(`已复制 ${shifts.length} 条记录`)}catch(e){toast("复制失败")}
+};
+
+// ---------- boot ----------
+render();
+(async()=>{
+  let db=null,uid=null;
+  try{
+    if(window.claude&&claude.use){
+      const [d,u]=await Promise.all([claude.use("db"),claude.use("user")]);
+      db=d; if(u) uid=await u.id();
+    }
+  }catch(e){}
+  if(db&&uid){ store=dbStore(db,uid); setStatus("加载中…"); }
+  else { store=localStore(); setStatus("仅保存在本设备",true); }
+  await store.init();
+  try{ if(window.claude&&claude.use) mcp=await claude.use("mcp") }catch(e){ mcp=null }
+  if(!mcp){ syncErr=""; $("#syncbar").hidden=true; }
+  const ok=await store.ready;
+  if(ok){ try{ await migrateRaise() }catch(e){} }
+  if(ok&&mcp&&(settings.gcal||{}).auto!==false) syncCalendar(false);
+})();
+})();
+</script>
+</body>
+</html>
