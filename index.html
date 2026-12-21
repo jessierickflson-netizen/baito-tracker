@@ -72,7 +72,7 @@ input[type=checkbox]{width:auto}
 .field>span{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer}
+.btn{white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer}
 .btn.pri{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
 .btn.danger{color:var(--warn);border-color:var(--warn)}
 .btn.sm{padding:6px 10px;font-size:13px}
@@ -100,13 +100,14 @@ input[type=checkbox]{width:auto}
 .shift.future{opacity:.62}
 .tag.cal{color:var(--sub)}
 .tag.plan{color:var(--accent)}
+.langbtn{border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:8px;padding:3px 8px;font:inherit;font-size:12px;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.on{opacity:.92}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>打工记账 <span class="status" id="status">加载中…</span></h1>
+  <h1><span>打工记账</span> <span style="display:flex;align-items:center;gap:8px"><span class="status" id="status">加载中…</span><button class="langbtn" id="langBtn" data-u>日本語</button></span></h1>
 
   <div class="cards">
     <div class="card">
@@ -170,7 +171,7 @@ input[type=checkbox]{width:auto}
     <div class="sec">
       <h3>常规设置</h3>
       <div class="row"><label>每周从哪天开始</label>
-        <select id="sWeekStart" style="width:120px"><option value="1">周一</option><option value="0">周日</option></select></div>
+        <select id="sWeekStart" style="width:120px"><option value="1">星期一</option><option value="0">星期日</option></select></div>
       <div class="row"><label>平时每周工时上限（小时，0 = 不提醒）<div class="note">留学生资格外活动：平时每周 28 小时（任意连续 7 天）</div></label>
         <input id="sLimit" type="number" min="0" step="0.5" style="width:90px"></div>
       <div class="row"><label>货币符号</label><input id="sCur" style="width:90px"></div>
@@ -449,7 +450,7 @@ function renderList(){
       html+=`<div class="shift${fut?" future":""}" data-id="${s.id}">
         <div class="d"><div class="n">${d.getDate()}</div><div class="w">周${WD[d.getDay()]}</div></div>
         <div class="mid"><div class="t">${s.start} – ${s.end}${tmin(s.end)<=tmin(s.start)?' <span class="tag">次日</span>':''}${c.night?`<span class="tag">深夜${fmtHd(c.night)}</span>`:''}${fut?'<span class="tag plan">预定</span>':''}${dailyOver(s.date,dm)?`<span class="tag" style="color:var(--warn)">当天超${settings.vacDaily}h</span>`:''}${s.source==="gcal"?`<span class="tag cal">📅${s.locked?" 已手改":""}</span>`:''}</div>
-          <div class="j"><span class="dot" style="background:${j?j.color:'#999'}"></span>${esc(j?j.name:"已删除的地点")}${s.note?" · "+esc(s.note):""}</div></div>
+          <div class="j"><span class="dot" style="background:${j?j.color:'#999'}"></span>${j?U(j.name):"已删除的地点"}${s.note?" · "+U(s.note):""}</div></div>
         <div class="r"><div class="p">${money(c.pay)}</div><div class="h">${fmtH(c.min)}</div></div></div>`;
     }
     html+=`</div>`;
@@ -472,25 +473,26 @@ function renderStats(){
   $("#jobLbl").textContent=`按打工地点（${md(np.pay)} 发薪那一期）`;
   const jr=settings.jobs.map(j=>[j,sumOf(inPeriod(np).filter(s=>s.jobId===j.id))]);
   $("#jobTable").innerHTML=`<tr><th>地点</th><th>次数</th><th>时长</th><th>收入</th></tr>`+
-    jr.map(([j,s])=>`<tr><td><span class="dot" style="background:${j.color}"></span>${esc(j.name)}</td><td>${s.n}</td><td>${fmtHd(s.min)}</td><td>${money(s.pay)}</td></tr>`).join("");
+    jr.map(([j,s])=>`<tr><td><span class="dot" style="background:${j.color}"></span>${U(j.name)}</td><td>${s.n}</td><td>${fmtHd(s.min)}</td><td>${money(s.pay)}</td></tr>`).join("");
 }
 
 function renderJobs(){
   $("#jobs").innerHTML=settings.jobs.map(j=>`<div class="job"><span class="dot" style="background:${j.color}"></span>
-    <span class="nm">${esc(j.name)}${j.night?'<span class="tag">深夜加成</span>':''}</span>
+    <span class="nm">${U(j.name)}${j.night?'<span class="tag">深夜加成</span>':''}</span>
     <span class="wg">${j.bands&&j.bands.length?j.bands.map(b=>`${esc(b.label||"")} ${b.from}–${b.to} ${money(b.wage)}`).join("<br>"):money(j.wage)+"/时"}</span><button class="btn sm" data-job="${j.id}">编辑</button></div>`).join("");
   $("#add711").hidden=settings.jobs.some(j=>/7|セブン|seven/i.test(j.name));
   $("#sWeekStart").value=String(settings.weekStart);
   $("#sLimit").value=settings.weekLimit;
   $("#sVacLimit").value=settings.vacLimit; $("#sVacDaily").value=settings.vacDaily;
   const vs=[...(settings.vacations||[])].sort((a,b)=>a.from.localeCompare(b.from));
-  $("#vacList").innerHTML=vs.length?vs.map(v=>`<div class="vac"><span class="nm">${esc(v.label||"长期休假")}</span><span class="wg">${v.from.replace(/-/g,"/")} – ${v.to.slice(5).replace("-","/")}</span><button class="btn sm" data-vdel="${esc(v.id)}">删除</button></div>`).join(""):'<div class="note">还没有添加休假期间</div>';
+  $("#vacList").innerHTML=vs.length?vs.map(v=>`<div class="vac"><span class="nm">${v.label?U(v.label):"长期休假"}</span><span class="wg">${v.from.replace(/-/g,"/")} – ${v.to.slice(5).replace("-","/")}</span><button class="btn sm" data-vdel="${esc(v.id)}">删除</button></div>`).join(""):'<div class="note">还没有添加休假期间</div>';
   $("#sCur").value=settings.currency;
   $("#sBreak").value=settings.defaultBreak;
   $("#sClose").value=settings.closeDay;
   $("#sPay").value=settings.payDay;
 }
 
+function U(s){return `<span data-u>${esc(s)}</span>`}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove("on"),1800)}
 function setStatus(t,warn){const el=$("#status");el.textContent=t;el.classList.toggle("warn",!!warn)}
@@ -525,7 +527,7 @@ function fillForJob(id,withTimes){
   }
 }
 function renderChips(){
-  $("#jobChips").innerHTML=settings.jobs.map(j=>`<button class="chip ${j.id===curJobId?"on":""}" data-chip="${j.id}"><span class="dot" style="background:${j.color}"></span>${esc(j.name)}</button>`).join("");
+  $("#jobChips").innerHTML=settings.jobs.map(j=>`<button class="chip ${j.id===curJobId?"on":""}" data-chip="${j.id}"><span class="dot" style="background:${j.color}"></span>${U(j.name)}</button>`).join("");
 }
 function formShift(){
   const j=jobOf(curJobId);
@@ -753,7 +755,7 @@ function renderSyncBar(){
   let t;
   if(syncErr) t="📅 "+syncErr;
   else if(syncing) t="📅 正在从 Google 日历同步…";
-  else if(g.lastSync){const d=new Date(g.lastSync);t=`📅 ${esc(g.calName||"Google 日历")} · 上次同步 ${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`}
+  else if(g.lastSync){const d=new Date(g.lastSync);t=`📅 ${g.calName?U(g.calName):"Google 日历"} · 上次同步 ${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`}
   else t="📅 还没有从 Google 日历同步过";
   $("#syncText").innerHTML=t;
   $("#syncBtn").disabled=syncing; $("#gSyncNow").disabled=syncing;
@@ -763,7 +765,7 @@ function renderSyncBar(){
 function renderCalSelect(){
   const sel=$("#gCal"), g=settings.gcal||{};
   const opts=calList||(g.calendarId?[{id:g.calendarId,summary:g.calName||g.calendarId}]:[]);
-  const want=[`<option value="">（点同步后自动选择）</option>`].concat(opts.map(c=>`<option value="${esc(c.id)}">${esc(c.summary||c.id)}</option>`)).join("");
+  const want=[`<option value="">（点同步后自动选择）</option>`].concat(opts.map(c=>`<option data-u value="${esc(c.id)}">${esc(c.summary||c.id)}</option>`)).join("");
   if(sel.dataset.html!==want){sel.innerHTML=want;sel.dataset.html=want}
   sel.value=g.calendarId||"";
 }
@@ -866,11 +868,80 @@ $("#copyCsv").onclick=async()=>{
     const c=calc(s),j=jobOf(s.jobId);
     rows.push([s.date,periodInfo(periodKeyOf(s.date)).payS,j?j.name:"",s.start,s.end,s.brk,(c.min/60).toFixed(2),(c.night/60).toFixed(2),s.wage,s.trans||0,c.pay,s.note||""]);
   }
+  if(LANG==="ja") rows[0]=rows[0].map(trStr);
   const csv=rows.map(r=>r.map(v=>/[",\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:v).join(",")).join("\n");
   try{await navigator.clipboard.writeText(csv);toast(`已复制 ${shifts.length} 条记录`)}catch(e){toast("复制失败")}
 };
 
+
+// ---------- i18n (中文 / 日本語) ----------
+// UI text is written in Chinese; in Japanese mode every text node is translated
+// through this table (longest phrase first). Text inside [data-u] (names, notes
+// the user typed) is never translated.
+const JA_PAIRS=[["日程标题里有地点的「日历关键词」时，记到那个地点；都没匹配就记到第一个地点。全天日程会被忽略。在应用里手动改过的记录，之后同步不会再被覆盖。", "予定のタイトルに勤務先の「カレンダーのキーワード」が含まれていれば、その勤務先として記録します。どれにも当てはまらない場合は最初の勤務先になります。終日の予定は無視されます。アプリで手動で修正した記録は、その後の同期で上書きされません。"], ["学校学则规定的长期休假期间，上限放宽为每周 40 小时、每天 8 小时。各校日期不同，请按学校的校历填写。普通的节假日、周末不算长期休假。", "学則で定める長期休業期間は、上限が週40時間・1日8時間になります。日程は学校によって違うので、学年暦を見て入力してください。祝日や土日は長期休業に含まれません。"], ["没有连接 Google 日历，请在 claude.ai 设置 → 连接器 里添加", "Google カレンダーが接続されていません。claude.ai の設定 → コネクタで追加してください"], ["日历登录已过期，请在 claude.ai 设置 → 连接器 里重新连接", "カレンダーのログイン期限が切れました。claude.ai の設定 → コネクタで再接続してください"], ["留学生资格外活动：平时每周 28 小时（任意连续 7 天）", "留学生の資格外活動：通常は週28時間まで（任意の連続7日間）"], ["复制全部记录为 CSV，可粘贴到 Excel / 表格里。", "すべての記録を CSV としてコピーします。Excel などに貼り付けできます。"], ["需要允许这个应用读取 Google 日历，点「同步」再试", "このアプリに Google カレンダーの読み取りを許可してください。「同期」でもう一度試せます"], ["当前打开方式不支持日历同步，请在 Claude 里打开", "この開き方ではカレンダー同期を使えません。Claude で開いてください"], ["日历关键词（日程标题包含这个词就算这里的班，可不填）", "カレンダーのキーワード（予定のタイトルにこの語があればこの勤務先。任意）"], ["有多个 Google 日历连接，请先在弹窗里选一个", "Google カレンダーの接続が複数あります。表示された画面で1つ選んでください"], ["时薪从哪天开始生效（这天之前的记录保持原时薪）", "新しい時給の適用開始日（この日より前の記録は元の時給のまま）"], ["例：15 = 上月16日到本月15日为一期", "例：15 = 前月16日〜当月15日が1期間"], ["平时每周工时上限（小时，0 = 不提醒）", "通常期間の週の上限（時間、0 = 通知なし）"], ["基本时薪（不在下面时段里的时间按这个算）", "基本時給（下の時間帯以外はこの時給）"], ["深夜加成 25%（22:00–5:00）", "深夜割増 25%（22:00〜5:00）"], ["确定？日历里也要删掉，否则下次同步会回来", "削除しますか？カレンダーからも消さないと次の同期で戻ります"], ["所在组织不允许读取 Google 日历", "組織の設定で Google カレンダーの読み取りが許可されていません"], ["下班时间早于上班，按跨夜到次日计算", "退勤が出勤より早いため、日をまたぐ勤務として計算"], ["还没有从 Google 日历同步过", "Google カレンダーとはまだ同期していません"], ["没找到打工日历，请在「设置」里选择", "バイト用のカレンダーが見つかりません。「設定」で選んでください"], ["正在从 Google 日历同步…", "Google カレンダーと同期中…"], ["遇到周六日会提前到前一个工作日", "土日の場合は前の平日に前倒し"], ["日本法定深夜工资至少加 25%", "労働基準法により深夜は25%以上の割増"], ["暂时连不上，数据可能不是最新", "接続できません。データが最新でない可能性があります"], ["部分记录没能更新，请稍后再试", "一部の記録を更新できませんでした。しばらくしてからもう一度お試しください"], ["＋ 7-Eleven 模板", "＋ 7-Eleven テンプレート"], ["点右下角「＋ 记一笔」开始", "右下の「＋ 記録する」から始めましょう"], ["存储已满，请删除一些旧记录", "保存容量がいっぱいです。古い記録を削除してください"], ["长假期间每周上限（小时）", "長期休業中の週の上限（時間）"], ["长假期间每天上限（小时）", "長期休業中の1日の上限（時間）"], ["请先在设置里添加打工地点", "先に設定で勤務先を追加してください"], ["已添加 7-Eleven", "7-Eleven を追加しました"], ["结束日期不能早于开始日期", "終了日は開始日以降にしてください"], ["日历暂时连不上，稍后再试", "カレンダーに接続できません。しばらくしてからお試しください"], ["工资截止日（每月几号）", "締め日（毎月何日）"], ["从哪个日历读取打工日程", "シフトを読み込むカレンダー"], ["（点同步后自动选择）", "（同期時に自動で選択）"], ["按时段计薪（可不填）", "時間帯別の時給（任意）"], ["年收入按实际发薪日算", "年収は実際の給料日で計算"], ["保存失败，请稍后重试", "保存に失敗しました。しばらくしてからもう一度お試しください"], ["确定？已有记录会保留", "削除しますか？既存の記録は残ります"], ["请填写开始和结束日期", "開始日と終了日を入力してください"], ["打工地点 & 时薪", "勤務先と時給"], ["发薪日（每月几号）", "給料日（毎月何日）"], ["长期休假（寒暑假）", "長期休業期間（夏休み・冬休みなど）"], ["打开应用时自动同步", "アプリを開いたときに自動で同期"], ["默认交通费（每天）", "交通費のデフォルト（1日あたり）"], ["还没有添加休假期间", "長期休業期間はまだ登録されていません"], ["Google 日历", "Google カレンダー"], ["默认休息（分钟）", "休憩のデフォルト（分）"], ["名称，如：冬休み", "名前（例：冬休み）"], ["＋ 添加休假期间", "＋ 期間を追加"], ["年 按发薪日汇总", "年 給料日別の集計"], ["⚠ 工时超出上限", "⚠ 労働時間が上限を超えています"], ["这一期还没有记录", "この期間の記録はまだありません"], ["已保存到账号 ✓", "アカウントに保存済み ✓"], ["请填写日期和时间", "日付と時間を入力してください"], ["请先添加打工地点", "先に勤務先を追加してください"], ["工作时长(小时)", "勤務時間(時間)"], ["每周从哪天开始", "週の始まり"], ["结束（含当天）", "終了（当日を含む）"], ["填写上下班时间", "出勤・退勤時間を入力してください"], ["仅保存在本设备", "この端末にのみ保存"], ["请选择打工地点", "勤務先を選んでください"], ["已添加休假期间", "期間を追加しました"], ["＋ 添加地点", "＋ 勤務先を追加"], ["复制 CSV", "CSV をコピー"], ["例如：便利店", "例：コンビニ"], ["＋ 添加时段", "＋ 時間帯を追加"], ["例如：711", "例：711"], ["按打工地点（", "勤務先別（"], ["发薪那一期）", "支給分）"], ["已删除的地点", "削除された勤務先"], ["（含已排班）", "（シフト予定を含む）"], ["没有保存权限", "保存する権限がありません"], ["深夜(小时)", "深夜(時間)"], ["＋ 记一笔", "＋ 記録する"], ["休息(分)", "休憩(分)"], ["按打工地点", "勤務先別"], ["其中已完成", "うち完了分"], ["含排班预计", "シフト込みの見込み"], ["确定删除？", "削除しますか？"], ["请填写名称", "名前を入力してください"], ["设置已保存", "設定を保存しました"], ["同步失败：", "同期に失敗しました："], ["打工记账", "バイト給与トラッカー"], ["加载中…", "読み込み中…"], ["下次发薪", "次の給料日"], ["年度汇总", "年間集計"], ["常规设置", "基本設定"], ["货币符号", "通貨記号"], ["保存设置", "設定を保存"], ["保存上限", "上限を保存"], ["立即同步", "今すぐ同期"], ["编辑记录", "記録を編集"], ["编辑地点", "勤務先を編集"], ["添加地点", "勤務先を追加"], ["深夜加成", "深夜割増"], ["排班预计", "シフトの見込み"], ["还没有班", "シフトなし"], ["超出上限", "上限超過"], ["全年预计", "年間見込み"], ["打工地点", "勤務先"], ["部分长假", "一部が長期休業"], ["长期休假", "長期休業"], ["基本时薪", "基本時給"], ["（含深夜", "（うち深夜"], ["同步出错", "同期エラー"], ["已保存，", "保存しました。"], ["上次同步", "前回の同期"], ["未知错误", "不明なエラー"], ["已是最新", "最新の状態です"], ["复制失败", "コピーに失敗しました"], ["日历同步", "カレンダー同期"], ["星期一", "月曜日"], ["星期日", "日曜日"], ["记一笔", "勤務を記録"], ["交通费", "交通費"], ["可不填", "任意"], ["普通班", "通常"], ["(一)", "(月)"], ["(二)", "(火)"], ["(三)", "(水)"], ["(四)", "(木)"], ["(五)", "(金)"], ["(六)", "(土)"], ["发薪日", "給料日"], ["下一期", "次の期間"], ["已完成", "完了"], ["（整周", "（週全体"], ["当天超", "1日の上限超過 "], ["已手改", "手動修正"], ["已发放", "支給済み"], ["新时薪", "新しい時給"], ["确定？", "よろしいですか？"], ["已删除", "削除しました"], ["已保存", "保存しました"], ["本周", "今週"], ["导出", "エクスポート"], ["日期", "日付"], ["备注", "メモ"], ["早班", "早朝"], ["小时", "時間"], ["周日", "日"], ["周一", "月"], ["周二", "火"], ["周三", "水"], ["周四", "木"], ["周五", "金"], ["周六", "土"], ["发薪", "給料日"], ["今天", "今日"], ["天后", "日後"], ["已赚", "稼いだ額"], ["预计", "見込み"], ["合计", "合計"], ["次日", "翌日"], ["预定", "予定"], ["期间", "期間"], ["时长", "時間"], ["金额", "金額"], ["地点", "勤務先"], ["次数", "回数"], ["收入", "収入"], ["/时", "/時"], ["编辑", "編集"], ["长假", "長期休業"], ["时薪", "時給"], ["工作", "勤務"], ["上班", "出勤"], ["下班", "退勤"], ["日历", "カレンダー"], ["同步", "同期"], ["记录", "記録"], ["统计", "集計"], ["设置", "設定"], ["删除", "削除"], ["名称", "名前"], ["开始", "開始"]];
+const JA_RE=[["(\\S+) 之间有连续 7 天达到 (\\S+)，超过 (\\S+)", "$1 の間に連続7日間で $2（上限 $3）"], ["长假中每天上限 (\\S+)，超出的日子：", "長期休業中の1日の上限 $1 を超えた日："], ["(\\S+) 起的 (\\d+) 条记录已按新时薪重算", "$1 以降の $2 件を新しい時給で再計算しました"], ["已按新时薪重算 (\\S+) 起的 (\\d+) 条记录", "$1 以降の $2 件を新しい時給で再計算しました"], ["同步完成：新增 (\\d+)，更新 (\\d+)，移除 (\\d+)", "同期完了：追加 $1・更新 $2・削除 $3"], ["已复制 (\\d+) 条记录", "$1 件の記録をコピーしました"], ["(\\d)次", "$1回"], ["(\\d) 发(?!薪)", "$1 支給"]].map(([a,b])=>[new RegExp(a,"g"),b.replace(/\$(\d)/g,"$$$1")]);
+let LANG="zh";
+function trStr(s){
+  if(!s||!/[\u4e00-\u9fff]/.test(s)) return s;
+  for(const [re,b] of JA_RE) s=s.replace(re,b);
+  for(const [a,b] of JA_PAIRS) if(s.includes(a)) s=s.split(a).join(b);
+  return s;
+}
+function skipNode(n){const p=n.parentElement;return !p||p.closest("[data-u],script,style")}
+function trText(n){
+  if(skipNode(n)) return;
+  const v=n.nodeValue, t=trStr(v);
+  if(t!==v){ n.__zh=v; n.nodeValue=t }
+}
+function trTree(root){
+  if(root.nodeType===3){trText(root);return}
+  if(root.nodeType!==1||root.closest&&root.closest("[data-u]")) return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  for(let n=w.nextNode();n;n=w.nextNode()) trText(n);
+  for(const el of [root,...root.querySelectorAll("[placeholder]")]){
+    const ph=el.getAttribute&&el.getAttribute("placeholder"); if(!ph) continue;
+    const t=trStr(ph); if(t!==ph){ el.dataset.zhPh=ph; el.setAttribute("placeholder",t) }
+  }
+}
+const langObs=new MutationObserver(recs=>{
+  if(LANG!=="ja") return;
+  for(const r of recs){
+    if(r.type==="characterData") trText(r.target);
+    else for(const n of r.addedNodes) trTree(n);
+  }
+});
+function applyLang(){
+  document.documentElement.lang=LANG==="ja"?"ja":"zh-CN";
+  $("#langBtn").textContent=LANG==="ja"?"中文":"日本語";
+  if(LANG==="ja"){
+    document.title=trStr("打工记账");
+    trTree(document.body);
+    langObs.observe(document.body,{childList:true,subtree:true,characterData:true});
+  } else {
+    langObs.disconnect();
+    document.title="打工记账";
+    const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+    for(let n=w.nextNode();n;n=w.nextNode()) if(n.__zh!=null){ n.nodeValue=n.__zh; n.__zh=null }
+    document.querySelectorAll("[data-zh-ph]").forEach(el=>{el.setAttribute("placeholder",el.dataset.zhPh);delete el.dataset.zhPh});
+  }
+}
+function initLang(){
+  let saved=null; try{saved=localStorage.getItem("baito-lang")}catch(e){}
+  LANG=saved||((navigator.language||"").toLowerCase().startsWith("ja")?"ja":"zh");
+  applyLang();
+}
+$("#langBtn").onclick=async()=>{
+  LANG=LANG==="ja"?"zh":"ja";
+  try{localStorage.setItem("baito-lang",LANG)}catch(e){}
+  applyLang(); render();
+  if(settings.lang!==LANG&&store){ settings.lang=LANG; try{await store.saveSettings()}catch(e){} }
+};
+function langFromSettings(){
+  if(settings.lang&&settings.lang!==LANG){ LANG=settings.lang; try{localStorage.setItem("baito-lang",LANG)}catch(e){} applyLang(); render() }
+}
+
 // ---------- boot ----------
+initLang();
 render();
 (async()=>{
   let db=null,uid=null;
@@ -886,6 +957,7 @@ render();
   try{ if(window.claude&&claude.use) mcp=await claude.use("mcp") }catch(e){ mcp=null }
   if(!mcp){ syncErr=""; $("#syncbar").hidden=true; }
   const ok=await store.ready;
+  langFromSettings();
   if(ok){ try{ await migrateRaise() }catch(e){} }
   if(ok&&mcp&&(settings.gcal||{}).auto!==false) syncCalendar(false);
 })();
